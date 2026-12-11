@@ -50,6 +50,9 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.runtime.key
+import com.parameshwaran.cashcounter.model.CashKind
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -113,8 +116,8 @@ import java.util.Locale
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CashCounterScreen(
-    onBack: () -> Unit,
-    vm: CashCounterViewModel = viewModel(),
+    onOpenSettings: () -> Unit,
+    vm: CashCounterViewModel,
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
@@ -135,7 +138,7 @@ fun CashCounterScreen(
                         val saved = vm.save()
                         scope.launch {
                             snackbar.showSnackbar(
-                                if (saved) "Saved to history" else "Enter some notes or coins first"
+                                if (saved) "Saved to history. Counter cleared." else "Enter some notes or coins first"
                             )
                         }
                     },
@@ -150,7 +153,7 @@ fun CashCounterScreen(
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 16.dp),
             ) {
-                Header(onBack)
+                Header(onOpenSettings)
                 Spacer(Modifier.height(10.dp))
                 HistoryCard(count = state.history.size) {
                     vm.refreshHistory()
@@ -185,7 +188,7 @@ fun CashCounterScreen(
 /* ---------------------------------------------------------------- Backdrop */
 
 @Composable
-private fun Backdrop() {
+fun Backdrop() {
     Canvas(
         Modifier
             .fillMaxSize()
@@ -200,21 +203,21 @@ private fun Backdrop() {
 /* ------------------------------------------------------------------ Header */
 
 @Composable
-private fun Header(onBack: () -> Unit) {
+private fun Header(onOpenSettings: () -> Unit) {
   Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
     Row(
         Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Surface(
-            onClick = onBack,
+            onClick = onOpenSettings,
             shape = CircleShape,
             color = Color.White,
             shadowElevation = 4.dp,
             modifier = Modifier.size(46.dp),
         ) {
             Box(contentAlignment = Alignment.Center) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = CC.Navy, modifier = Modifier.size(24.dp))
+                Icon(Icons.Filled.Settings, contentDescription = "Settings", tint = CC.Navy, modifier = Modifier.size(26.dp))
             }
         }
         Spacer(Modifier.width(12.dp))
@@ -343,10 +346,13 @@ private fun HistorySheet(entries: List<HistoryEntry>, onLoad: (HistoryEntry) -> 
     }
 }
 
+/** "₹500 × 5 · ₹10 coin × 3", notes first, highest value first; includes extra notes. */
 private fun breakdown(counts: Map<String, Int>): String =
-    Denominations.all
-        .filter { (counts[it.key] ?: 0) > 0 }
-        .joinToString("  ·  ") { "₹${it.value} × ${counts[it.key]}" }
+    counts.entries
+        .filter { it.value > 0 }
+        .mapNotNull { (key, n) -> Denomination.parse(key)?.let { (kind, v) -> Triple(kind, v, n) } }
+        .sortedWith(compareBy({ it.first != CashKind.NOTE }, { -it.second }))
+        .joinToString("  ·  ") { (kind, v, n) -> if (kind == CashKind.NOTE) "₹$v × $n" else "₹$v coin × $n" }
 
 /* ------------------------------------------------------------------- Notes */
 
@@ -404,9 +410,16 @@ private fun NotesSection(state: CounterState, vm: CashCounterViewModel) {
                 .background(Color.White)
                 .padding(horizontal = 12.dp, vertical = 4.dp)
         ) {
-            Denominations.notes.forEachIndexed { i, d ->
-                NoteRow(d, state.count(d.key), onChange = { vm.setCount(d.key, it) })
-                if (i < Denominations.notes.lastIndex) Box(Modifier.fillMaxWidth().height(1.dp).background(CC.Divider))
+            state.notes.forEachIndexed { i, d ->
+                key(d.key) {
+                    NoteRow(
+                        d, state.count(d.key),
+                        photoPath = state.noteImages[d.key],
+                        photoVersion = state.imageVersion,
+                        onChange = { vm.setCount(d.key, it) },
+                    )
+                }
+                if (i < state.notes.lastIndex) Box(Modifier.fillMaxWidth().height(1.dp).background(CC.Divider))
             }
         }
     }
@@ -423,39 +436,15 @@ private fun NoteGlyph() {
 }
 
 @Composable
-private fun NoteRow(d: Denomination, count: Int, onChange: (Int) -> Unit) {
+private fun NoteRow(d: Denomination, count: Int, photoPath: String?, photoVersion: Int, onChange: (Int) -> Unit) {
     Row(
         Modifier.fillMaxWidth().padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        NoteChip(d, Modifier.size(width = 112.dp, height = 48.dp))
+        NoteChip(d, Modifier.size(width = 112.dp, height = 48.dp), photoPath, photoVersion)
         Text("×", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = CC.Navy, modifier = Modifier.padding(horizontal = 8.dp))
         CountField(count, onChange, label = "₹${d.value} notes", modifier = Modifier.weight(1f))
         AmountText(d.value.toLong() * count, Modifier.widthIn(min = 92.dp))
-    }
-}
-
-/** A banknote drawn in the denomination's colour with a large, readable value. */
-@Composable
-private fun NoteChip(d: Denomination, modifier: Modifier) {
-    Box(modifier.semantics { contentDescription = "${d.value} rupee note" }, contentAlignment = Alignment.CenterEnd) {
-        Canvas(Modifier.fillMaxSize()) {
-            val cr = CornerRadius(10f)
-            drawRoundRect(d.darkColor.copy(alpha = 0.35f), Offset(0f, 4f), size, cr)
-            drawRoundRect(d.color, Offset.Zero, Size(size.width, size.height - 4f), cr)
-            drawRoundRect(d.darkColor.copy(alpha = 0.6f), Offset(5f, 5f), Size(size.width - 10f, size.height - 14f), CornerRadius(6f), style = Stroke(2.5f))
-            // watermark window + generic emblem (no real-currency portrait)
-            drawCircle(d.darkColor.copy(alpha = 0.6f), size.height * 0.12f, Offset(size.width * 0.1f, size.height * 0.48f), style = Stroke(2.5f))
-            drawCircle(d.darkColor.copy(alpha = 0.35f), size.height * 0.24f, Offset(size.width * 0.27f, size.height * 0.48f))
-            drawCircle(Color.White.copy(alpha = 0.45f), size.height * 0.13f, Offset(size.width * 0.27f, size.height * 0.44f))
-        }
-        Text(
-            "₹${d.value}",
-            fontSize = if (d.value >= 100) 21.sp else 23.sp,
-            fontWeight = FontWeight.ExtraBold,
-            color = CC.Navy,
-            modifier = Modifier.padding(end = 8.dp, bottom = 4.dp),
-        )
     }
 }
 

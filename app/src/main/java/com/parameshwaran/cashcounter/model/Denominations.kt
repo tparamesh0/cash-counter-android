@@ -4,14 +4,27 @@ import androidx.compose.ui.graphics.Color
 
 enum class CashKind { NOTE, COIN }
 
-/** One rupee denomination. [key] is stable and used for storage. */
+/** One rupee denomination. [key] is stable and used for storage ("n500", "c10"). */
 data class Denomination(
     val value: Int,
     val kind: CashKind,
     val color: Color,
     val darkColor: Color,
+    /** True for notes the user added in Settings (can be removed). */
+    val custom: Boolean = false,
 ) {
-    val key: String get() = (if (kind == CashKind.NOTE) "n" else "c") + value
+    val key: String get() = keyOf(kind, value)
+
+    companion object {
+        fun keyOf(kind: CashKind, value: Int) = (if (kind == CashKind.NOTE) "n" else "c") + value
+
+        /** Parses a storage key back into (kind, value); null if malformed. */
+        fun parse(key: String): Pair<CashKind, Int>? {
+            val kind = when (key.firstOrNull()) { 'n' -> CashKind.NOTE; 'c' -> CashKind.COIN; else -> return null }
+            val value = key.drop(1).toIntOrNull() ?: return null
+            return kind to value
+        }
+    }
 }
 
 object Denominations {
@@ -24,7 +37,7 @@ object Denominations {
         Denomination(10, CashKind.NOTE, Color(0xFFEDC3A8), Color(0xFFB9784F)),
     )
 
-    // Gold = bimetallic look for ₹20 / ₹10, silver for the rest (as in the reference).
+    // Gold for ₹20 / ₹10, silver for the rest (as in the reference).
     private val gold = Color(0xFFF2B526)
     private val goldDark = Color(0xFFB7791F)
     private val silver = Color(0xFFDADDE3)
@@ -38,5 +51,25 @@ object Denominations {
         Denomination(1, CashKind.COIN, silver, silverDark),
     )
 
-    val all = notes + coins
+    /** Colours used for notes the user adds, picked by value so they stay stable. */
+    private val customPalette = listOf(
+        Color(0xFFF9A8D4) to Color(0xFFDB2777),
+        Color(0xFFA7F3D0) to Color(0xFF059669),
+        Color(0xFFFDE68A) to Color(0xFFD97706),
+        Color(0xFFBFDBFE) to Color(0xFF2563EB),
+        Color(0xFFDDD6FE) to Color(0xFF7C3AED),
+        Color(0xFFFECACA) to Color(0xFFDC2626),
+    )
+
+    fun customNote(value: Int): Denomination {
+        val (c, d) = customPalette[value % customPalette.size]
+        return Denomination(value, CashKind.NOTE, c, d, custom = true)
+    }
+
+    /** Built-in notes plus the user's extra notes, highest value first. */
+    fun notesWith(customValues: Collection<Int>): List<Denomination> =
+        (notes + customValues.filter { v -> notes.none { it.value == v } }.map(::customNote))
+            .sortedByDescending { it.value }
+
+    fun isBuiltInNote(value: Int) = notes.any { it.value == value }
 }

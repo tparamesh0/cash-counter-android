@@ -59,7 +59,7 @@ $src.UnlockBits($data)
 $side = [Math]::Max($maxX - $minX, $maxY - $minY)
 $crop = New-Object System.Drawing.Rectangle($minX, $minY, $side, $side)
 # Artwork edge colour: used for the adaptive-icon background and the Play icon fill.
-$edge = $src.GetPixel($minX + [int]($side * 0.05), $minY + [int]($side / 2))
+$edge = $src.GetPixel($minX + [int]($side * 0.04), $minY + [int]($side / 2))  # left edge of the blue frame
 Write-Host "artwork box: $minX,$minY size $side"
 
 function Save-Art([string]$path, [int]$size, [double]$artFraction, $fill) {
@@ -81,7 +81,7 @@ $res = Join-Path $root "app\src\main\res"
 # 3. Adaptive icon foreground: 108dp canvas, the launcher shows roughly the centre 72dp.
 $densities = [ordered]@{ "mdpi" = 1; "hdpi" = 1.5; "xhdpi" = 2; "xxhdpi" = 3; "xxxhdpi" = 4 }
 foreach ($d in $densities.Keys) {
-    Save-Art (Join-Path $res "mipmap-$d\ic_launcher_foreground.png") ([int](108 * $densities[$d])) 0.78 $null
+    Save-Art (Join-Path $res "mipmap-$d\ic_launcher_foreground.png") ([int](108 * $densities[$d])) 0.72 $null
 }
 # 4. In-app header logo.
 Save-Art (Join-Path $res "drawable-nodpi\app_logo.png") 384 1.0 $null

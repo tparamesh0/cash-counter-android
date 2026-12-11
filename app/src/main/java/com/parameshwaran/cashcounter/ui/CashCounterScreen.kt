@@ -23,11 +23,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -125,6 +130,7 @@ fun CashCounterScreen(
             bottomBar = {
                 TotalBar(
                     state = state,
+                    keyboardOpen = WindowInsets.ime.getBottom(LocalDensity.current) > 0,
                     onSave = {
                         val saved = vm.save()
                         scope.launch {
@@ -141,23 +147,22 @@ fun CashCounterScreen(
                 Modifier
                     .fillMaxSize()
                     .padding(padding)
-                    .imePadding()
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 16.dp),
             ) {
                 Header(onBack)
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(10.dp))
                 HistoryCard(count = state.history.size) {
                     vm.refreshHistory()
                     showHistory = true
                 }
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(12.dp))
                 NotesSection(state, vm)
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(12.dp))
                 CoinsSection(state, vm, open = coinsOpen, onToggle = { coinsOpen = !coinsOpen })
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(12.dp))
                 MemoField(state.memo, vm::setMemo)
-                Spacer(Modifier.height(20.dp))
+                Spacer(Modifier.height(16.dp))
             }
         }
     }
@@ -196,11 +201,9 @@ private fun Backdrop() {
 
 @Composable
 private fun Header(onBack: () -> Unit) {
+  Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
     Row(
-        Modifier
-            .fillMaxWidth()
-            .statusBarsPadding()
-            .padding(top = 12.dp),
+        Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Surface(
@@ -208,55 +211,54 @@ private fun Header(onBack: () -> Unit) {
             shape = CircleShape,
             color = Color.White,
             shadowElevation = 4.dp,
-            modifier = Modifier.size(52.dp),
+            modifier = Modifier.size(46.dp),
         ) {
             Box(contentAlignment = Alignment.Center) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = CC.Navy, modifier = Modifier.size(26.dp))
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = CC.Navy, modifier = Modifier.size(24.dp))
             }
         }
-        Spacer(Modifier.width(14.dp))
+        Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(
-                "Developed by Parameshwaran",
-                color = CC.Purple,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(50))
-                    .background(Color.White.copy(alpha = 0.85f))
-                    .padding(horizontal = 10.dp, vertical = 3.dp),
-            )
-            Spacer(Modifier.height(4.dp))
             Text(
                 buildAnnotatedString {
                     withStyle(SpanStyle(color = CC.Navy)) { append("Cash ") }
                     withStyle(SpanStyle(color = CC.Purple)) { append("Counter") }
                 },
-                fontSize = 30.sp,
+                fontSize = 28.sp,
                 fontWeight = FontWeight.Black,
                 fontStyle = FontStyle.Italic,
-                lineHeight = 32.sp,
+                lineHeight = 30.sp,
+                maxLines = 1,
             )
-            Text("Count your cash easily", color = CC.Navy, fontSize = 15.sp, fontStyle = FontStyle.Italic)
-            Box(
-                Modifier
-                    .padding(start = 40.dp, top = 3.dp)
-                    .width(110.dp)
-                    .height(3.dp)
-                    .clip(RoundedCornerShape(50))
-                    .background(CC.Violet)
-            )
+            Text("Count your cash easily", color = CC.Navy, fontSize = 14.sp, fontStyle = FontStyle.Italic)
         }
         // The app's own icon artwork, shown as the header illustration.
         Image(
             painter = painterResource(R.drawable.app_logo),
             contentDescription = null,
             modifier = Modifier
-                .size(92.dp)
-                .shadow(6.dp, RoundedCornerShape(22.dp))
-                .clip(RoundedCornerShape(22.dp)),
+                .size(76.dp)
+                .shadow(6.dp, RoundedCornerShape(18.dp))
+                .clip(RoundedCornerShape(18.dp)),
         )
     }
+    // Developer credit: its own full-width line so it never gets cut off.
+    Spacer(Modifier.height(8.dp))
+    Text(
+        "Developed by Parameshwaran",
+        color = Color.White,
+        fontSize = 13.sp,
+        fontWeight = FontWeight.Bold,
+        maxLines = 1,
+        softWrap = false,
+        modifier = Modifier
+            .align(Alignment.CenterHorizontally)
+            .shadow(2.dp, RoundedCornerShape(50))
+            .clip(RoundedCornerShape(50))
+            .background(Brush.horizontalGradient(listOf(CC.Blue, CC.PurpleLight)))
+            .padding(horizontal = 16.dp, vertical = 5.dp),
+    )
+  }
 }
 
 /* ----------------------------------------------------------------- History */
@@ -270,7 +272,7 @@ private fun HistoryCard(count: Int, onClick: () -> Unit) {
         shadowElevation = 3.dp,
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Row(Modifier.padding(horizontal = 18.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(horizontal = 18.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             ClockIcon(Modifier.size(30.dp))
             Spacer(Modifier.width(14.dp))
             Text("History ($count)", fontSize = 21.sp, fontWeight = FontWeight.Bold, color = CC.Navy, modifier = Modifier.weight(1f))
@@ -374,7 +376,7 @@ private fun SectionCard(
                 Modifier
                     .clip(RoundedCornerShape(topStart = 26.dp, bottomEnd = 30.dp))
                     .background(tabBrush)
-                    .padding(start = 20.dp, end = 34.dp, top = 12.dp, bottom = 12.dp),
+                    .padding(start = 20.dp, end = 34.dp, top = 9.dp, bottom = 9.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 icon()
@@ -423,10 +425,10 @@ private fun NoteGlyph() {
 @Composable
 private fun NoteRow(d: Denomination, count: Int, onChange: (Int) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().padding(vertical = 10.dp),
+        Modifier.fillMaxWidth().padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        NoteChip(d, Modifier.size(width = 112.dp, height = 54.dp))
+        NoteChip(d, Modifier.size(width = 112.dp, height = 48.dp))
         Text("×", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = CC.Navy, modifier = Modifier.padding(horizontal = 8.dp))
         CountField(count, onChange, label = "₹${d.value} notes", modifier = Modifier.weight(1f))
         AmountText(d.value.toLong() * count, Modifier.widthIn(min = 92.dp))
@@ -476,10 +478,10 @@ private fun CountField(count: Int, onChange: (Int) -> Unit, label: String, modif
         singleLine = true,
         interactionSource = interaction,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-        textStyle = TextStyle(fontSize = 26.sp, fontWeight = FontWeight.Bold, color = CC.Navy, textAlign = TextAlign.Center),
+        textStyle = TextStyle(fontSize = 24.sp, fontWeight = FontWeight.Bold, color = CC.Navy, textAlign = TextAlign.Center),
         cursorBrush = SolidColor(CC.Purple),
         modifier = modifier
-            .height(54.dp)
+            .height(48.dp)
             .semantics { contentDescription = label },
         decorationBox = { inner ->
             Box(
@@ -490,7 +492,7 @@ private fun CountField(count: Int, onChange: (Int) -> Unit, label: String, modif
                     .border(if (focused) 2.5.dp else 1.5.dp, if (focused) CC.Purple else CC.FieldBorder, RoundedCornerShape(18.dp)),
                 contentAlignment = Alignment.Center,
             ) {
-                if (text.isEmpty()) Text("0", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = CC.Muted.copy(alpha = 0.6f))
+                if (text.isEmpty()) Text("0", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = CC.Muted.copy(alpha = 0.6f))
                 inner()
             }
         },
@@ -657,66 +659,76 @@ private fun MemoField(memo: String, onChange: (String) -> Unit) {
 
 /* --------------------------------------------------------------- Total bar */
 
+/**
+ * Compact total bar. While the keyboard is open it sits just above the keyboard
+ * and shrinks to a single "Total ₹x" line so the rows above stay visible.
+ */
 @Composable
-private fun TotalBar(state: CounterState, onSave: () -> Unit, onClear: () -> Unit) {
+private fun TotalBar(state: CounterState, keyboardOpen: Boolean, onSave: () -> Unit, onClear: () -> Unit) {
     Box(
         Modifier
             .fillMaxWidth()
-            .navigationBarsPadding()
-            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars))
+            .padding(horizontal = 12.dp, vertical = 6.dp)
     ) {
         Column(
             Modifier
                 .fillMaxWidth()
-                .shadow(8.dp, RoundedCornerShape(26.dp))
-                .clip(RoundedCornerShape(26.dp))
+                .shadow(8.dp, RoundedCornerShape(22.dp))
+                .clip(RoundedCornerShape(22.dp))
                 .background(Brush.verticalGradient(listOf(CC.Green, CC.GreenDark)))
-                .border(2.dp, Color(0xFF4ADE80), RoundedCornerShape(26.dp))
-                .padding(horizontal = 18.dp, vertical = 14.dp)
+                .border(1.5.dp, Color(0xFF4ADE80), RoundedCornerShape(22.dp))
+                .padding(horizontal = 16.dp, vertical = if (keyboardOpen) 6.dp else 10.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Total", fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
-                Spacer(Modifier.weight(1f))
+                Column(Modifier.weight(1f)) {
+                    Text("Total", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = Color.White, lineHeight = 22.sp)
+                    Text(
+                        "${state.noteCount} notes, ${state.coinCount} coins",
+                        fontSize = 13.sp, color = Color.White.copy(alpha = 0.9f), fontWeight = FontWeight.Medium,
+                    )
+                }
                 Text(
                     IndianFormat.rupees(state.total),
                     fontSize = when {
-                        state.total >= 10_000_000 -> 32.sp
-                        state.total >= 100_000 -> 38.sp
-                        else -> 44.sp
+                        state.total >= 10_000_000 -> 28.sp
+                        state.total >= 100_000 -> 32.sp
+                        else -> 36.sp
                     },
                     fontWeight = FontWeight.Black,
                     color = CC.Yellow,
                     maxLines = 1,
                 )
             }
-            Text(
-                "${state.noteCount} notes, ${state.coinCount} coins",
-                fontSize = 16.sp, color = Color.White, fontWeight = FontWeight.Medium,
-            )
-            Text(
-                IndianFormat.toWords(state.total),
-                fontSize = 16.sp, color = Color.White, fontWeight = FontWeight.SemiBold,
-            )
-            Spacer(Modifier.height(10.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedButton(
-                    onClick = onClear,
-                    shape = RoundedCornerShape(16.dp),
-                    border = BorderStroke(1.5.dp, Color.White.copy(alpha = 0.8f)),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
-                    modifier = Modifier.height(50.dp),
-                ) {
-                    Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(20.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("Clear", fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                }
-                Button(
-                    onClick = onSave,
-                    shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = CC.GreenDark),
-                    modifier = Modifier.weight(1f).height(50.dp),
-                ) {
-                    Text("Save", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+            if (!keyboardOpen) {
+                Text(
+                    IndianFormat.toWords(state.total),
+                    fontSize = 13.sp, lineHeight = 16.sp, color = Color.White, fontWeight = FontWeight.SemiBold,
+                    maxLines = 2,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedButton(
+                        onClick = onClear,
+                        shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(1.5.dp, Color.White.copy(alpha = 0.8f)),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
+                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        modifier = Modifier.height(42.dp),
+                    ) {
+                        Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Clear", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Button(
+                        onClick = onSave,
+                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = CC.GreenDark),
+                        modifier = Modifier.weight(1f).height(42.dp),
+                    ) {
+                        Text("Save", fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+                    }
                 }
             }
         }

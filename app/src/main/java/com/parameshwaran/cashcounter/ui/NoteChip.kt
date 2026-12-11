@@ -29,6 +29,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.res.painterResource
+import com.parameshwaran.cashcounter.R
+import com.parameshwaran.cashcounter.model.CashKind
 import com.parameshwaran.cashcounter.model.Denomination
 import com.parameshwaran.cashcounter.ui.theme.CC
 import kotlinx.coroutines.Dispatchers
@@ -45,13 +50,31 @@ fun rememberNotePhoto(path: String?, version: Int): ImageBitmap? {
     return bitmap
 }
 
+/** Built-in photo shipped with the app for the standard notes; null for extra notes and coins. */
+fun defaultNotePhotoRes(d: Denomination): Int? =
+    if (d.kind != CashKind.NOTE || d.custom) null else when (d.value) {
+        500 -> R.drawable.note_default_500
+        200 -> R.drawable.note_default_200
+        100 -> R.drawable.note_default_100
+        50 -> R.drawable.note_default_50
+        20 -> R.drawable.note_default_20
+        10 -> R.drawable.note_default_10
+        else -> null
+    }
+
 /**
  * A banknote chip with a large, readable value. Shows the user's photo for this
  * note when one is set in Settings, otherwise a drawn note in the note's colour.
  */
 @Composable
 fun NoteChip(d: Denomination, modifier: Modifier, photoPath: String? = null, photoVersion: Int = 0) {
-    val photo = rememberNotePhoto(photoPath, photoVersion)
+    val userPhoto = rememberNotePhoto(photoPath, photoVersion)
+    val defaultRes = defaultNotePhotoRes(d)
+    val photo: Painter? = when {
+        userPhoto != null -> BitmapPainter(userPhoto)
+        photoPath == null && defaultRes != null -> painterResource(defaultRes)
+        else -> null
+    }
     val shape = RoundedCornerShape(8.dp)
     val labelSize = when {
         d.value >= 10_000 -> 16.sp
@@ -62,7 +85,7 @@ fun NoteChip(d: Denomination, modifier: Modifier, photoPath: String? = null, pho
     Box(modifier.semantics { contentDescription = "${d.value} rupee note" }, contentAlignment = Alignment.CenterEnd) {
         if (photo != null) {
             Image(
-                bitmap = photo,
+                painter = photo,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier

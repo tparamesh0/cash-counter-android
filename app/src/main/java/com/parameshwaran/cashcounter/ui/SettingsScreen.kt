@@ -264,7 +264,7 @@ private fun NoteSettingsRow(
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
             Text(
-                if (d.custom) "Extra note" else if (photoPath != null) "Your photo" else "Default",
+                if (photoPath != null) "Your photo" else if (d.custom) "Extra note" else "Default photo",
                 fontSize = 13.sp, color = CC.Muted, maxLines = 1,
             )
             if (photoPath != null) {

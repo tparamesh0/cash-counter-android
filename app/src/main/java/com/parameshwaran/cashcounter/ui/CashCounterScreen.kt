@@ -1,5 +1,7 @@
 package com.parameshwaran.cashcounter.ui
 
+import androidx.compose.material.icons.filled.Close
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
@@ -483,6 +485,25 @@ private fun CountField(count: Int, onChange: (Int) -> Unit, label: String, modif
             ) {
                 if (text.isEmpty()) Text("0", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = CC.Muted.copy(alpha = 0.6f))
                 inner()
+                if (count > 0) {
+                    // Small red cross: clears this row in one tap.
+                    Box(
+                        Modifier
+                            .align(Alignment.CenterEnd)
+                            .padding(end = 6.dp)
+                            .size(30.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFFDC2626))
+                            .clickable(onClickLabel = "Clear $label") {
+                                text = ""
+                                onChange(0)
+                            }
+                            .semantics { contentDescription = "Clear $label" },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(Icons.Filled.Close, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+                    }
+                }
             }
         },
     )

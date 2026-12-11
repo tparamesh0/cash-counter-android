@@ -444,9 +444,9 @@ private fun NoteRow(d: Denomination, count: Int, photoPath: String?, photoVersio
         verticalAlignment = Alignment.CenterVertically,
     ) {
         NoteChip(d, Modifier.size(width = 112.dp, height = 48.dp), photoPath, photoVersion)
-        Text("×", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = CC.Navy, modifier = Modifier.padding(horizontal = 8.dp))
-        CountField(count, onChange, label = "₹${d.value} notes", modifier = Modifier.weight(1f))
-        AmountText(d.value.toLong() * count, Modifier.widthIn(min = 92.dp))
+        Text("×", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = CC.Navy, modifier = Modifier.padding(horizontal = 6.dp))
+        CountField(count, onChange, label = "₹${d.value} notes", modifier = Modifier.width(104.dp))
+        AmountText(d.value.toLong() * count, Modifier.weight(1f).padding(start = 4.dp))
     }
 }
 
@@ -484,7 +484,8 @@ private fun CountField(count: Int, onChange: (Int) -> Unit, label: String, modif
                 contentAlignment = Alignment.Center,
             ) {
                 if (text.isEmpty()) Text("0", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = CC.Muted.copy(alpha = 0.6f))
-                inner()
+                // Leave room on the right for the clear button so digits never sit under it.
+                Box(Modifier.padding(start = 6.dp, end = if (count > 0) 36.dp else 6.dp)) { inner() }
                 if (count > 0) {
                     // Small red cross: clears this row in one tap.
                     Box(
@@ -513,16 +514,23 @@ private fun CountField(count: Int, onChange: (Int) -> Unit, label: String, modif
 private fun AmountText(amount: Long, modifier: Modifier) {
     Box(modifier, contentAlignment = Alignment.CenterEnd) {
         if (amount > 0) {
+            val label = IndianFormat.rupees(amount)
             Text(
-                IndianFormat.rupees(amount),
-                fontSize = 19.sp,
+                label,
+                // Shrink long amounts (₹62,500 / ₹1,25,000) so they always fit the row.
+                fontSize = when {
+                    label.length <= 6 -> 19.sp
+                    label.length <= 7 -> 17.sp
+                    label.length <= 9 -> 15.sp
+                    else -> 13.sp
+                },
                 fontWeight = FontWeight.ExtraBold,
                 color = CC.Navy,
                 maxLines = 1,
                 modifier = Modifier
                     .clip(RoundedCornerShape(14.dp))
                     .background(CC.GreenPill)
-                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
             )
         } else {
             Text("₹0", fontSize = 19.sp, fontWeight = FontWeight.SemiBold, color = CC.Muted, modifier = Modifier.padding(end = 6.dp))
@@ -605,7 +613,7 @@ private fun CoinRow(d: Denomination, count: Int, onInc: () -> Unit, onDec: () ->
             modifier = Modifier.width(50.dp),
         )
         StepButton(filled = true, onClick = onInc, enabled = true, description = "Add one ₹${d.value} coin")
-        AmountText(d.value.toLong() * count, Modifier.weight(1f))
+        AmountText(d.value.toLong() * count, Modifier.weight(1f).padding(start = 4.dp))
     }
 }
 
